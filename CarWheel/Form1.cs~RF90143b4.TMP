@@ -1,0 +1,495 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web.Security;
+using System.Windows.Forms;
+using ActUtlTypeLib;
+
+namespace CarWheel
+{
+    public partial class Form1 : Form
+    {
+        // Variable =============
+        int pause_ON_CMD;
+        int pause_OFF_CMD;
+        int pause_ON_FBD;
+        int Pump_ON_CMD;
+        int Pump_OFF_CMD;
+        int Pump_ON_FBD;
+        int Fan_ON_CMD;
+        int Fan_OFF_CMD;
+        int Fan_ON_FBD;
+        int Break_ON_CMD;
+        int Break_OFF_CMD;
+        int Break_ON_FBD;
+        int Auto_ON_CMD;
+        int Auto_OFF_CMD;
+        int Auto_ON_FBD;
+        int Actual_Load;
+        int Set_Load;
+        int Acual_Loacation;
+        int Fwd_cmd;
+        int Rev_Cmd;
+        int UP_cmd;
+        int DOWN_cmd;
+        int Drum_run_CMD;
+        int Drum_Run_FBD;
+        int Drum_Speed;
+        int kilometer_speed;
+        int Counter;
+        int Blower_Fan_ON_CMD;
+        int Blower_Fan_ON_FBD;
+        int EMG_stop;
+        int loadfing;
+        int setcycl;
+        int product_model;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        ActUtlType PLC = new ActUtlType();
+        public Form1()
+        {
+            InitializeComponent();
+        }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+            timer1.Start();
+            PLC.ActLogicalStationNumber = 1;
+            backgroundWorker1.RunWorkerAsync();
+
+        }
+
+        private void timer1_Tick(object sender, EventArgs e)
+        {
+            textBox13.Text = DateTime.Now.ToString("dd-MM-yyyy");
+            textBox12.Text = DateTime.Now.ToString("hh-mm-ss");
+
+        }
+
+
+      
+
+       
+       
+       
+        
+        private void button10_Click(object sender, EventArgs e)
+        {
+            view_report report = new view_report();
+            report.ShowDialog();    
+
+        }
+
+        private void button12_Click(object sender, EventArgs e)
+        {
+            help help = new help();
+            help.ShowDialog();
+        }
+
+        private void button9_Click(object sender, EventArgs e)
+        {
+            parameter parametershow = new parameter();
+            parametershow.ShowDialog(); 
+        }
+        // Oil Pimp ON/OFF
+        private void button8_Click(object sender, EventArgs e)
+        {
+
+            if (Pump_ON_CMD == 1)
+            {
+                Pump_ON_CMD = 0;
+               
+            }
+            else
+            {
+                Pump_ON_CMD = 1;
+            }
+            
+           
+        }
+
+        private void EMG()
+        {
+            if (EMG_stop == 0)
+            {
+                Pump_ON_CMD = 0;
+                Drum_run_CMD = 0;
+            }
+
+        }
+
+        private void backgroundWorker1_DoWork(object sender, DoWorkEventArgs e)
+        {
+
+            while (true)
+            {
+                System.Threading.Thread.Sleep(100);
+                int PLC_Status = PLC.Open();
+                if (PLC_Status == 0)
+                {
+
+                    textBox11.Invoke(new Action(() =>
+                    {
+                        textBox11.Text = "Connected";
+                        textBox11.BackColor = Color.Lime;
+                    }));
+
+                    PLC.GetDevice("Y11", out Pump_ON_FBD);
+                    PLC.GetDevice("Y0", out Auto_ON_FBD);
+                    PLC.GetDevice("Y10", out Fan_ON_FBD);
+                    PLC.GetDevice("", out Break_ON_FBD);
+                    PLC.GetDevice("D25", out pause_ON_CMD);
+
+
+
+
+                    PLC.GetDevice("D1010", out Actual_Load);
+                    PLC.GetDevice("D1030", out Acual_Loacation);
+                    PLC.GetDevice("Y6", out Drum_Run_FBD);
+                    PLC.GetDevice("D1050",out Counter);
+                    PLC.GetDevice("D2018", out loadfing);
+                    
+                    PLC.GetDevice("D2014", out setcycl);
+                    PLC.GetDevice("D2024", out product_model);
+                    PLC.GetDevice("D2020", out kilometer_speed);
+                  
+
+                    //EmG stop
+                    PLC.GetDevice("M1", out EMG_stop);
+
+
+
+
+                    // Hydroulics ON/OFF CMD 
+                   
+                    PLC.SetDevice("D10", Pump_ON_CMD);
+                    PLC.SetDevice("D18", Auto_ON_CMD);
+                    PLC.SetDevice("D15", Fan_ON_CMD);
+                    //PLC.SetDevice("D15", Break_ON_CMD);
+                    PLC.SetDevice("D25", pause_ON_CMD);
+
+                    PLC.SetDevice("D11", Fwd_cmd);
+                    PLC.SetDevice("D12",Rev_Cmd);
+                    PLC.SetDevice("D13", UP_cmd);
+                    PLC.SetDevice("D14", DOWN_cmd);
+                    PLC.SetDevice("D16",Drum_run_CMD);
+                    PLC.SetDevice("D1200", Drum_Speed);
+
+
+                    EMG();
+                    Display_Fun();
+                }
+                else
+                {
+                    textBox11.Invoke(new Action(() =>
+                    {
+                        textBox11.Text = "Disconnected";
+                        textBox11.BackColor = Color.Red;
+                    }));
+                }
+
+                PLC.Close();
+
+            }
+
+        }
+
+
+        private void Display_Fun()
+        {
+            if (pause_ON_CMD == 1)
+            {
+                button15.Invoke(new Action(() =>
+                {
+                    button15.Text = "RESUME";
+                    button15.BackColor = Color.Lime;
+                }));
+            }
+            else
+            {
+                button15.Invoke(new Action(() =>
+                {
+ 
+                   
+                    button15.Text = "PAUSE";
+                    button15.BackColor = Color.Red;
+                }));
+            }
+
+
+            if (Pump_ON_FBD == 1)
+            {
+                button8.Invoke(new Action(() =>
+                {
+                    button8.Text = "OIL PUMP ON";
+                    button8.BackColor = Color.Lime;
+                }));
+            }
+            else
+            {
+                button8.Invoke(new Action(() =>
+                {
+                    button8.Text = "OIL PUMP OFF";
+                    button8.BackColor = Color.Red;
+                }));
+
+            }
+
+            if (Drum_Run_FBD == 1)
+            {
+                button7.Invoke(new Action(() =>
+                {
+                    button7.Text = "STEEL DRUM ON";
+                    button7.BackColor = Color.Lime;
+                }));
+            }
+            if (Drum_Run_FBD == 0)
+            {
+                button7.Invoke(new Action(() =>
+                {
+                    button7.Text = "STEEL DRUM OFF";
+                    button7.BackColor = Color.Red;
+                }));
+            }
+            if (Fan_ON_FBD == 1)
+            {
+                button5.Invoke(new Action(() =>
+                {
+                    button5.Text = "FAN ON";
+                    button5.BackColor = Color.Lime;
+                }));
+            }
+            else
+            {
+                button5.Invoke(new Action(() =>
+                {
+                    button5.Text = "FAN OFF";
+                    button5.BackColor = Color.Red;
+                }));
+
+            }
+
+            if (Auto_ON_FBD == 1)
+            {
+                button14.Invoke(new Action(() =>
+                {
+                   button14.Text = "AUTO ON";
+                    button14.BackColor = Color.Lime;
+                }));
+            }
+            else
+            {
+                button14.Invoke(new Action(() =>
+                {
+                    button14.Text = "AUTO OFF";
+                    button14.BackColor = Color.Red;
+                }));
+
+            }
+
+            textBox6.Invoke(new Action(() =>
+            {
+                textBox6.Text = kilometer_speed.ToString();
+
+            }));
+
+
+            textBox8.Invoke(new Action(() =>
+            {
+                textBox8.Text = Actual_Load.ToString();
+               
+            }));
+            textBox15.Invoke(new Action(() =>
+            {
+                textBox15.Text = Acual_Loacation.ToString();
+
+            }));
+
+            textBox10.Invoke(new Action(() =>
+            {
+                int counting = Convert.ToInt32(Counter);
+
+                textBox10.Text = Counter.ToString();
+
+                
+            }));
+
+            textBox7.Invoke(new Action(() =>
+            {
+                textBox7.Text = loadfing.ToString();
+
+            }));
+            textBox9.Invoke(new Action(() =>
+            {
+                int setcyle = Convert.ToInt32(setcycl);
+
+                textBox9.Text = setcycl.ToString();
+
+            }));
+            textBox3.Invoke(new Action(() =>
+            {
+                textBox3.Text = product_model.ToString();
+
+            }));
+
+        }
+
+
+        private void backgroundWorker1_RunWorkerCompleted(object sender, RunWorkerCompletedEventArgs e)
+        {
+            backgroundWorker1.RunWorkerAsync();
+        }
+
+        private void button2_MouseDown(object sender, MouseEventArgs e)
+        {
+            Rev_Cmd = 1;
+        }
+
+        private void button2_MouseLeave(object sender, EventArgs e)
+        {
+            Rev_Cmd = 0;
+        }
+
+        private void button2_MouseUp(object sender, MouseEventArgs e)
+        {
+            Rev_Cmd = 0;
+        }
+
+        private void button1_MouseDown(object sender, MouseEventArgs e)
+        {
+            Fwd_cmd = 1;
+        }
+
+        private void button1_MouseUp(object sender, MouseEventArgs e)
+        {
+            Fwd_cmd = 0;
+        }
+
+        private void button7_Click(object sender, EventArgs e)
+        {
+            Drum_Speed = Convert.ToInt16(textBox6.Text);
+            if (Drum_run_CMD == 1)
+            {
+                Drum_run_CMD = 0;   
+            }
+            else
+            {
+
+                Drum_run_CMD = 1;
+               
+            }
+        }
+
+     
+
+        private void button3_MouseDown(object sender, MouseEventArgs e)
+        {
+            UP_cmd = 1;
+        }
+
+        private void button3_MouseUp(object sender, MouseEventArgs e)
+        {
+            UP_cmd = 0;
+        }
+
+        private void button4_MouseDown(object sender, MouseEventArgs e)
+        {
+            DOWN_cmd = 1;
+        }
+
+        private void button4_MouseUp(object sender, MouseEventArgs e)
+        {
+            DOWN_cmd= 0;
+        }
+
+        private void button4_MouseLeave(object sender, EventArgs e)
+        {
+            DOWN_cmd = 0;
+        }
+
+        private void button14_Click(object sender, EventArgs e)
+        {
+
+
+
+
+            if (Auto_ON_CMD == 1)
+            {
+                Auto_ON_CMD = 0;
+
+            }
+            else
+            {
+                Auto_ON_CMD = 1;
+            }
+
+
+        }
+
+        private void groupBox2_Enter(object sender, EventArgs e)
+        {
+
+        }
+
+       
+
+        private void button15_Click(object sender, EventArgs e)
+        {
+            if (pause_ON_CMD == 1)
+            {
+                pause_ON_CMD= 0;
+                
+            }
+            else
+            {
+                pause_ON_CMD = 1;
+            }
+        }
+
+        private void button5_Click(object sender, EventArgs e)
+        {
+            if (Fan_ON_CMD == 1)
+            {
+                Fan_ON_CMD = 0;
+               
+
+            }
+            else
+            {
+                Fan_ON_CMD = 1;
+               
+            }
+        }
+
+        private void button13_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+
+        private void button16_Click(object sender, EventArgs e)
+        {
+
+        }
+    }
+}
